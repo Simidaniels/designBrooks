@@ -1,0 +1,45 @@
+app = "design-brooks"
+
+primary_region = "iad"
+
+[http Services]
+  port = 3000
+
+  [[address]]
+    port = 80
+    handlers = ["fly-http"]
+
+[env]
+  # Production database connection (Neon)
+  DATABASE_URL = ""
+  DIRECT_URL = ""
+
+  # Cloudflare R2 storage
+  R2_ACCOUNT_ID = ""
+  R2_ACCESS_KEY_ID = ""
+  R2_SECRET_ACCESS_KEY = ""
+  R2_BUCKET_NAME = ""
+
+  # Application URLs
+  NEXT_PUBLIC_APP_URL = "http://design-brooks.fly.dev"
+
+  # Admin seed
+  ADMIN_EMAIL = "admin@designbrooks.com"
+  ADMIN_NAME = "Design Brooks"
+
+[observation]
+  interval = "10s"
+  timeout = "5s"
+  grace_period = "5s"
+
+[metrics]
+  inhibitors = ["basic"]
+
+[healthcheck]
+  internal_checks = true
+  internal_port = 3000
+  external_checks = true
+  grace_period = "5s"
+  interval = "10s"
+  timeout = "5s"
+  max_attempts = 3
