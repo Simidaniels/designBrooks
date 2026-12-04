@@ -10,7 +10,7 @@ WORKDIR /app
 ENV NODE_ENV="production"
 
 # Throw-away build stage to reduce size of final image
-FROM buildkit AS build
+FROM base AS build
 
 # Install node modules
 COPY package-lock.json package.json ./
