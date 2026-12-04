@@ -1,40 +1,50 @@
-FROM node:20-alpine AS builder
+# syntax = docker/dockerfile:1
+# Adjust NODE_VERSION as desired
+ARG NODE_VERSION=20
+FROM node:${NODE_VERSION}-slim AS base
 
+# Next.js/Prisma app lives here
 WORKDIR /app
-
-COPY package.json package-lock.json ./
-RUN npm ci --include=dev
-
-COPY . .
 
 # Set production environment
-ENV NODE_ENV=production
+ENV NODE_ENV="production"
 
-# Build the application
-RUN npm run build
+# Throw-away build stage to reduce size of final image
+FROM buildkit AS build
 
-# ---- Production ----
-FROM node:20-alpine AS production
+# Install node modules
+COPY package-lock.json package.json ./
+RUN npm ci --include=dev
 
-WORKDIR /app
+# Generate Prisma Client
+RUN npx prisma generate
 
-# Copy built output from builder
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/.env .env
+# Copy application code
+COPY . .
 
-# Install only production dependencies
-RUN npm ci --omit=dev
+# Build application
+RUN npx next build
 
-# Ensure public directory and worker file exist
+# Remove development dependencies
+RUN npm prune --omit=dev
+
+# Final stage for app image
+FROM base
+
+# Install packages needed for deployment
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y openssl && \
+    rm -rf /var/lib/apt/lists /var/cache/apt/archives
+
+# Copy built application
+COPY --from=build /app /app
+
+# Ensure public directory and PDF.js worker exist
 RUN mkdir -p public && \
     node -e "const fs=require('fs');const p=require('path');fs.mkdirSync(p.join('public'),{recursive:true});fs.copyFileSync(p.join('node_modules','pdfjs-dist','build','pdf.worker.min.mjs'),p.join('public','pdf.worker.min.mjs'))"
 
 # Expose the port Next.js listens on
 EXPOSE 3000
 
-# Start the application — next start binds to 0.0.0.0:3000 by default in Next.js 13+
+# Start the server by default
 CMD ["npm", "start"]
