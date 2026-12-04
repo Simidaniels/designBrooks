@@ -9,21 +9,21 @@ WORKDIR /app
 # Set production environment
 ENV NODE_ENV="production"
 
+# Copy prisma schema early so postinstall can find it
+COPY prisma ./prisma
+
 # Throw-away build stage for Render
 FROM base AS build
 
-# Install node modules
+# Install node modules (postinstall will run prisma generate with schema available)
 COPY package-lock.json package.json ./
 RUN npm ci --include=dev
 
-# Generate Prisma Client
+# Generate Prisma Client (schema already copied)
 RUN npx prisma generate
 
 # Copy application code
 COPY . .
-
-# Build application
-RUN npx next build
 
 # Remove development dependencies
 RUN npm prune --omit=dev
